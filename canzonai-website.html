@@ -1,0 +1,1317 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CanzonAI – Canzoni Create dall'AI per Te</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* ─── RESET & BASE ─── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --gold: #C9A84C;
+    --gold-light: #E8CC7A;
+    --gold-dim: rgba(201,168,76,0.18);
+    --dark: #0A0A0F;
+    --dark2: #12121A;
+    --dark3: #1A1A28;
+    --surface: #1E1E2E;
+    --surface2: #252538;
+    --text: #F0EEF8;
+    --text-dim: #9994B8;
+    --accent: #7B5EA7;
+    --accent2: #A67DD6;
+    --success: #3DD68C;
+    --error: #FF6B6B;
+    --font-display: 'Playfair Display', serif;
+    --font-body: 'DM Sans', sans-serif;
+    --radius: 16px;
+    --transition: cubic-bezier(0.4,0,0.2,1);
+  }
+
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--dark);
+    color: var(--text);
+    font-family: var(--font-body);
+    overflow-x: hidden;
+    cursor: default;
+  }
+
+  /* ─── NOISE OVERLAY ─── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 9999; opacity: 0.35;
+  }
+
+  /* ─── SCROLLBAR ─── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--dark2); }
+  ::-webkit-scrollbar-thumb { background: var(--gold); border-radius: 3px; }
+
+  /* ─── TYPOGRAPHY ─── */
+  h1,h2,h3,h4 { font-family: var(--font-display); line-height: 1.15; }
+  p { line-height: 1.7; }
+
+  /* ─── BUTTONS ─── */
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 14px 32px; border-radius: 50px;
+    font-family: var(--font-body); font-weight: 600; font-size: 0.95rem;
+    cursor: pointer; border: none; text-decoration: none;
+    transition: all 0.3s var(--transition);
+    position: relative; overflow: hidden;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--gold), var(--gold-light));
+    color: var(--dark);
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 40px rgba(201,168,76,0.4); }
+  .btn-ghost {
+    background: transparent; color: var(--gold);
+    border: 1.5px solid var(--gold);
+  }
+  .btn-ghost:hover { background: var(--gold-dim); }
+  .btn-accent {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff;
+  }
+  .btn-accent:hover { transform: translateY(-2px); box-shadow: 0 12px 40px rgba(123,94,167,0.4); }
+
+  /* ─── LANGUAGE TOGGLE ─── */
+  #langToggle {
+    position: fixed; top: 20px; right: 80px; z-index: 1000;
+    display: flex; gap: 4px;
+    background: var(--surface); border-radius: 50px;
+    padding: 4px; border: 1px solid rgba(201,168,76,0.2);
+  }
+  #langToggle button {
+    padding: 6px 14px; border-radius: 50px; border: none;
+    cursor: pointer; font-family: var(--font-body); font-weight: 600; font-size: 0.8rem;
+    transition: all 0.2s;
+    background: transparent; color: var(--text-dim);
+  }
+  #langToggle button.active { background: var(--gold); color: var(--dark); }
+
+  /* ─── NAV ─── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 900;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 6vw;
+    background: rgba(10,10,15,0.7);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid rgba(201,168,76,0.1);
+    transition: all 0.3s;
+  }
+  nav.scrolled { padding: 12px 6vw; background: rgba(10,10,15,0.95); }
+  .nav-logo {
+    font-family: var(--font-display); font-size: 1.5rem; font-weight: 900;
+    color: var(--gold); text-decoration: none; letter-spacing: -0.5px;
+  }
+  .nav-logo span { color: var(--text); }
+  .nav-links { display: flex; gap: 32px; align-items: center; }
+  .nav-links a {
+    color: var(--text-dim); text-decoration: none; font-weight: 500; font-size: 0.9rem;
+    transition: color 0.2s; position: relative;
+  }
+  .nav-links a::after {
+    content: ''; position: absolute; bottom: -4px; left: 0; right: 0; height: 1px;
+    background: var(--gold); transform: scaleX(0); transition: transform 0.3s;
+  }
+  .nav-links a:hover { color: var(--gold); }
+  .nav-links a:hover::after { transform: scaleX(1); }
+
+  /* ─── HERO ─── */
+  #hero {
+    min-height: 100vh; display: flex; align-items: center;
+    position: relative; overflow: hidden;
+    padding: 120px 6vw 80px;
+  }
+  .hero-bg {
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 80% 60% at 60% 40%, rgba(123,94,167,0.15) 0%, transparent 70%),
+                radial-gradient(ellipse 60% 80% at 20% 80%, rgba(201,168,76,0.08) 0%, transparent 60%),
+                var(--dark);
+  }
+  .hero-waves {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    height: 180px; overflow: hidden;
+  }
+  .hero-waves svg { width: 100%; height: 100%; }
+  .wave-path { animation: wave 4s ease-in-out infinite alternate; transform-origin: center bottom; }
+  .wave-path:nth-child(2) { animation-delay: -1s; opacity: 0.5; }
+  .wave-path:nth-child(3) { animation-delay: -2s; opacity: 0.3; }
+  @keyframes wave { 0% { transform: scaleY(1) translateX(0); } 100% { transform: scaleY(1.08) translateX(-2%); } }
+
+  /* Floating music notes */
+  .note {
+    position: absolute; font-size: 2rem; opacity: 0.08;
+    animation: floatNote linear infinite;
+    pointer-events: none;
+  }
+  @keyframes floatNote {
+    0% { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+    10% { opacity: 0.1; }
+    90% { opacity: 0.1; }
+    100% { transform: translateY(-10vh) rotate(360deg); opacity: 0; }
+  }
+
+  .hero-content { position: relative; z-index: 2; max-width: 700px; }
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--gold-dim); border: 1px solid rgba(201,168,76,0.3);
+    color: var(--gold); border-radius: 50px; padding: 6px 18px;
+    font-size: 0.8rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase;
+    margin-bottom: 24px;
+    animation: fadeInUp 0.8s ease both;
+  }
+  .hero-badge .dot { width: 6px; height: 6px; background: var(--gold); border-radius: 50%; animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+  .hero-title {
+    font-size: clamp(2.8rem, 6vw, 5rem); font-weight: 900;
+    line-height: 1.05; margin-bottom: 24px;
+    animation: fadeInUp 0.8s 0.1s ease both;
+  }
+  .hero-title .line-gold { color: var(--gold); display: block; }
+  .hero-subtitle {
+    font-size: 1.15rem; color: var(--text-dim); max-width: 500px;
+    margin-bottom: 40px; line-height: 1.7;
+    animation: fadeInUp 0.8s 0.2s ease both;
+  }
+  .hero-cta { display: flex; gap: 16px; flex-wrap: wrap; animation: fadeInUp 0.8s 0.3s ease both; }
+  .hero-price {
+    margin-top: 48px; display: inline-flex; align-items: center; gap: 12px;
+    animation: fadeInUp 0.8s 0.4s ease both;
+  }
+  .price-tag {
+    background: linear-gradient(135deg, var(--gold), var(--gold-light));
+    color: var(--dark); font-weight: 900; font-size: 1.5rem;
+    padding: 8px 20px; border-radius: 12px;
+  }
+  .price-label { color: var(--text-dim); font-size: 0.9rem; }
+
+  /* Waveform visual */
+  .hero-visual {
+    position: absolute; right: 6vw; top: 50%; transform: translateY(-50%);
+    width: 340px; z-index: 2;
+    animation: fadeInRight 1s 0.5s ease both;
+  }
+  .waveform { display: flex; align-items: center; gap: 4px; height: 120px; }
+  .waveform-bar {
+    flex: 1; background: linear-gradient(180deg, var(--gold-light), var(--accent));
+    border-radius: 4px; animation: waveAnim 1.2s ease-in-out infinite alternate;
+    opacity: 0.8;
+  }
+  @keyframes waveAnim { 0% { transform: scaleY(0.3); } 100% { transform: scaleY(1); } }
+  .vinyl {
+    width: 200px; height: 200px; margin: 32px auto 0;
+    border-radius: 50%;
+    background: conic-gradient(from 0deg, #1a1a1a, #2a2a2a, #1a1a1a, #333, #1a1a1a, #2a2a2a);
+    position: relative; animation: spin 8s linear infinite;
+    box-shadow: 0 0 60px rgba(201,168,76,0.2);
+  }
+  .vinyl::before {
+    content: ''; position: absolute; inset: 30px;
+    background: conic-gradient(from 0deg, #0d0d0d, #1a1a1a, #0d0d0d);
+    border-radius: 50%;
+  }
+  .vinyl::after {
+    content: ''; position: absolute; inset: 50%;
+    transform: translate(-50%, -50%);
+    width: 30px; height: 30px; border-radius: 50%;
+    background: radial-gradient(circle, var(--gold-light), var(--gold));
+  }
+  @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+  @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes fadeInRight { from { opacity: 0; transform: translateX(40px) translateY(-50%); } to { opacity: 1; transform: translateX(0) translateY(-50%); } }
+
+  /* ─── SECTION BASE ─── */
+  section { padding: 100px 6vw; position: relative; }
+  .section-label {
+    display: inline-flex; align-items: center; gap: 8px;
+    color: var(--gold); font-size: 0.8rem; font-weight: 600;
+    letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 16px;
+  }
+  .section-label::before { content: ''; width: 32px; height: 1.5px; background: var(--gold); }
+  .section-title { font-size: clamp(2rem, 4vw, 3rem); margin-bottom: 16px; }
+  .section-sub { color: var(--text-dim); max-width: 550px; font-size: 1.05rem; }
+
+  /* ─── HOW IT WORKS ─── */
+  #howItWorks { background: var(--dark2); }
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 32px; margin-top: 60px; }
+  .step {
+    background: var(--surface); border-radius: var(--radius);
+    padding: 36px 28px; border: 1px solid rgba(201,168,76,0.1);
+    position: relative; overflow: hidden;
+    transition: all 0.4s var(--transition);
+  }
+  .step:hover { transform: translateY(-6px); border-color: rgba(201,168,76,0.4); box-shadow: 0 20px 60px rgba(0,0,0,0.4); }
+  .step::before {
+    content: attr(data-num); position: absolute; top: 20px; right: 20px;
+    font-family: var(--font-display); font-size: 5rem; font-weight: 900;
+    color: rgba(201,168,76,0.06); line-height: 1;
+  }
+  .step-icon { font-size: 2.5rem; margin-bottom: 20px; }
+  .step h3 { font-size: 1.25rem; margin-bottom: 10px; }
+  .step p { color: var(--text-dim); font-size: 0.9rem; }
+
+  /* ─── ORDER FORM ─── */
+  #order { background: var(--dark3); }
+  .order-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 60px; }
+  @media (max-width: 768px) { .order-grid { grid-template-columns: 1fr; } }
+
+  .form-card {
+    background: var(--surface); border-radius: var(--radius);
+    padding: 40px; border: 1px solid rgba(201,168,76,0.12);
+  }
+  .form-card h3 { font-size: 1.5rem; margin-bottom: 8px; }
+  .form-card .sub { color: var(--text-dim); font-size: 0.9rem; margin-bottom: 28px; }
+
+  label { display: block; font-size: 0.85rem; font-weight: 600; color: var(--gold); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.05em; }
+  textarea, input[type="text"], input[type="email"], select {
+    width: 100%; background: var(--dark2); border: 1.5px solid rgba(201,168,76,0.15);
+    border-radius: 12px; padding: 14px 18px; color: var(--text);
+    font-family: var(--font-body); font-size: 0.95rem; outline: none;
+    transition: border-color 0.3s;
+    resize: vertical;
+  }
+  textarea:focus, input:focus, select:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(201,168,76,0.1); }
+  textarea { min-height: 140px; }
+  select option { background: var(--dark2); }
+
+  .genre-chips { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
+  .chip {
+    padding: 8px 18px; border-radius: 50px; border: 1.5px solid rgba(201,168,76,0.2);
+    background: transparent; color: var(--text-dim);
+    cursor: pointer; font-family: var(--font-body); font-size: 0.85rem; font-weight: 500;
+    transition: all 0.2s;
+  }
+  .chip:hover { border-color: var(--gold); color: var(--gold); }
+  .chip.selected { background: var(--gold); color: var(--dark); border-color: var(--gold); font-weight: 700; }
+
+  .form-row { margin-bottom: 22px; }
+  .char-count { text-align: right; font-size: 0.78rem; color: var(--text-dim); margin-top: 6px; }
+
+  /* Order summary */
+  .order-summary {
+    background: var(--dark); border-radius: var(--radius);
+    padding: 40px; border: 1px solid rgba(201,168,76,0.15);
+    display: flex; flex-direction: column; gap: 20px;
+    position: sticky; top: 100px;
+  }
+  .order-summary h3 { font-size: 1.4rem; }
+  .summary-item { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .summary-key { color: var(--text-dim); font-size: 0.85rem; }
+  .summary-val { font-weight: 600; font-size: 0.9rem; text-align: right; max-width: 60%; }
+  .summary-divider { height: 1px; background: rgba(201,168,76,0.1); }
+  .summary-total { display: flex; justify-content: space-between; align-items: center; }
+  .summary-total .label { font-weight: 700; font-size: 1.05rem; }
+  .summary-total .price { font-family: var(--font-display); font-size: 2rem; color: var(--gold); font-weight: 900; }
+
+  .email-section { margin-top: 20px; }
+  .privacy-note { font-size: 0.78rem; color: var(--text-dim); margin-top: 8px; display: flex; align-items: center; gap: 6px; }
+  .privacy-note svg { flex-shrink: 0; }
+
+  /* ─── COOKIE BANNER ─── */
+  #cookieBanner {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 9000;
+    background: var(--surface2); border-top: 1px solid rgba(201,168,76,0.2);
+    padding: 20px 6vw; display: flex; align-items: center; gap: 20px;
+    flex-wrap: wrap; animation: slideUp 0.4s ease;
+    box-shadow: 0 -20px 60px rgba(0,0,0,0.5);
+  }
+  #cookieBanner.hidden { display: none; }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  .cookie-text { flex: 1; font-size: 0.88rem; color: var(--text-dim); min-width: 260px; }
+  .cookie-text a { color: var(--gold); text-decoration: underline; }
+  .cookie-btns { display: flex; gap: 12px; flex-shrink: 0; flex-wrap: wrap; }
+
+  /* ─── TESTIMONIALS / EXAMPLES ─── */
+  #examples { background: var(--dark2); }
+  .examples-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; margin-top: 60px; }
+  .example-card {
+    background: var(--surface); border-radius: var(--radius);
+    padding: 28px; border: 1px solid rgba(201,168,76,0.08);
+    transition: all 0.3s var(--transition);
+  }
+  .example-card:hover { border-color: rgba(201,168,76,0.3); transform: translateY(-4px); }
+  .example-tag {
+    display: inline-block; background: var(--gold-dim); color: var(--gold);
+    border-radius: 50px; padding: 4px 14px; font-size: 0.78rem; font-weight: 700;
+    letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 16px;
+  }
+  .example-card p { color: var(--text-dim); font-size: 0.9rem; margin-bottom: 16px; font-style: italic; }
+  .example-card .author { font-weight: 600; font-size: 0.85rem; color: var(--text); }
+
+  /* ─── FAQ ─── */
+  #faq { background: var(--dark3); }
+  .faq-list { max-width: 720px; margin: 60px auto 0; }
+  .faq-item {
+    border: 1px solid rgba(201,168,76,0.1); border-radius: var(--radius);
+    margin-bottom: 12px; overflow: hidden;
+  }
+  .faq-q {
+    padding: 20px 24px; cursor: pointer; display: flex; justify-content: space-between; align-items: center;
+    font-weight: 600; background: var(--surface); transition: background 0.2s;
+  }
+  .faq-q:hover { background: var(--surface2); }
+  .faq-icon { transition: transform 0.3s; color: var(--gold); font-size: 1.2rem; }
+  .faq-item.open .faq-icon { transform: rotate(45deg); }
+  .faq-a { max-height: 0; overflow: hidden; transition: max-height 0.4s ease, padding 0.3s; background: var(--dark2); }
+  .faq-item.open .faq-a { max-height: 300px; padding: 20px 24px; }
+  .faq-a p { color: var(--text-dim); font-size: 0.95rem; }
+
+  /* ─── FOOTER ─── */
+  footer {
+    background: var(--dark); border-top: 1px solid rgba(201,168,76,0.08);
+    padding: 60px 6vw 30px; text-align: center;
+  }
+  .footer-logo { font-family: var(--font-display); font-size: 2rem; font-weight: 900; color: var(--gold); margin-bottom: 16px; }
+  .footer-links { display: flex; justify-content: center; gap: 32px; margin-bottom: 32px; flex-wrap: wrap; }
+  .footer-links a { color: var(--text-dim); text-decoration: none; font-size: 0.9rem; transition: color 0.2s; }
+  .footer-links a:hover { color: var(--gold); }
+  .footer-bottom { color: var(--text-dim); font-size: 0.82rem; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 24px; margin-top: 24px; }
+
+  /* ─── ADMIN PANEL ─── */
+  #adminModal {
+    display: none; position: fixed; inset: 0; z-index: 10000;
+    background: rgba(0,0,0,0.85); backdrop-filter: blur(8px);
+    align-items: center; justify-content: center;
+  }
+  #adminModal.visible { display: flex; }
+  .admin-box {
+    background: var(--surface); border-radius: 24px;
+    width: 90%; max-width: 900px; max-height: 90vh; overflow-y: auto;
+    border: 1px solid rgba(201,168,76,0.2);
+    animation: popIn 0.3s ease;
+  }
+  @keyframes popIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+  .admin-header {
+    padding: 28px 36px; border-bottom: 1px solid rgba(201,168,76,0.1);
+    display: flex; justify-content: space-between; align-items: center;
+    background: var(--dark2); border-radius: 24px 24px 0 0;
+  }
+  .admin-header h2 { font-size: 1.5rem; }
+  .admin-close { background: none; border: none; color: var(--text-dim); font-size: 1.5rem; cursor: pointer; transition: color 0.2s; }
+  .admin-close:hover { color: var(--error); }
+  .admin-body { padding: 36px; }
+  .admin-login { max-width: 360px; margin: 0 auto; }
+  .admin-login h3 { margin-bottom: 24px; font-size: 1.3rem; text-align: center; }
+  .admin-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 20px; margin-bottom: 32px; }
+  .stat-card { background: var(--dark2); border-radius: 12px; padding: 24px; text-align: center; border: 1px solid rgba(201,168,76,0.08); }
+  .stat-num { font-family: var(--font-display); font-size: 2.5rem; font-weight: 900; color: var(--gold); }
+  .stat-label { color: var(--text-dim); font-size: 0.85rem; margin-top: 4px; }
+  .orders-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  .orders-table th { text-align: left; padding: 12px 16px; color: var(--gold); background: var(--dark2); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  .orders-table td { padding: 14px 16px; border-bottom: 1px solid rgba(255,255,255,0.05); color: var(--text-dim); }
+  .orders-table tr:hover td { background: var(--dark3); }
+  .status-badge { display: inline-block; padding: 3px 10px; border-radius: 50px; font-size: 0.75rem; font-weight: 700; }
+  .status-new { background: rgba(201,168,76,0.15); color: var(--gold); }
+  .status-done { background: rgba(61,214,140,0.15); color: var(--success); }
+
+  /* ─── TOAST ─── */
+  #toast {
+    position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--success); color: #fff; padding: 14px 28px; border-radius: 50px;
+    font-weight: 600; font-size: 0.9rem; opacity: 0;
+    transition: all 0.4s var(--transition); z-index: 9999; pointer-events: none;
+    box-shadow: 0 8px 32px rgba(61,214,140,0.3);
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #toast.error { background: var(--error); box-shadow: 0 8px 32px rgba(255,107,107,0.3); }
+
+  /* ─── PAGE TRANSITIONS ─── */
+  .reveal {
+    opacity: 0; transform: translateY(40px);
+    transition: opacity 0.7s var(--transition), transform 0.7s var(--transition);
+  }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  /* ─── MOBILE ─── */
+  @media (max-width: 900px) {
+    .hero-visual { display: none; }
+    .hero-content { max-width: 100%; }
+  }
+  @media (max-width: 600px) {
+    nav .nav-links { display: none; }
+    .admin-body { padding: 20px; }
+    #langToggle { right: 20px; top: auto; bottom: 80px; }
+  }
+
+  /* ─── PRIVACY PAGE ─── */
+  #privacyModal {
+    display: none; position: fixed; inset: 0; z-index: 10000;
+    background: rgba(0,0,0,0.85); backdrop-filter: blur(8px);
+    align-items: center; justify-content: center;
+  }
+  #privacyModal.visible { display: flex; }
+  .privacy-box {
+    background: var(--surface); border-radius: 24px;
+    width: 90%; max-width: 680px; max-height: 85vh; overflow-y: auto;
+    border: 1px solid rgba(201,168,76,0.15);
+    animation: popIn 0.3s ease;
+  }
+  .privacy-box .admin-header { border-radius: 24px 24px 0 0; }
+  .privacy-content { padding: 32px 36px; color: var(--text-dim); font-size: 0.93rem; line-height: 1.8; }
+  .privacy-content h3 { color: var(--gold); margin: 24px 0 10px; font-size: 1.1rem; }
+  .privacy-content p { margin-bottom: 12px; }
+
+  /* ─── ACCENT GLOW CIRCLES ─── */
+  .glow-circle {
+    position: absolute; border-radius: 50%; pointer-events: none;
+    filter: blur(80px); opacity: 0.08;
+  }
+</style>
+</head>
+<body>
+
+<!-- LANGUAGE TOGGLE -->
+<div id="langToggle">
+  <button class="active" onclick="setLang('it')">IT</button>
+  <button onclick="setLang('en')">EN</button>
+</div>
+
+<!-- NAV -->
+<nav id="navbar">
+  <a class="nav-logo" href="#hero">Canzon<span>AI</span></a>
+  <div class="nav-links">
+    <a href="#howItWorks" data-it="Come funziona" data-en="How it works">Come funziona</a>
+    <a href="#order" data-it="Ordina" data-en="Order">Ordina</a>
+    <a href="#examples" data-it="Esempi" data-en="Examples">Esempi</a>
+    <a href="#faq" data-it="FAQ" data-en="FAQ">FAQ</a>
+    <a href="#" onclick="openAdmin()" style="color: var(--gold-light);" data-it="Admin" data-en="Admin">Admin</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-bg"></div>
+
+  <!-- floating notes -->
+  <div class="note" style="left:8%;animation-duration:14s;animation-delay:0s;">♪</div>
+  <div class="note" style="left:22%;animation-duration:18s;animation-delay:3s;">♫</div>
+  <div class="note" style="left:75%;animation-duration:12s;animation-delay:6s;">♩</div>
+  <div class="note" style="left:55%;animation-duration:20s;animation-delay:1s;">♬</div>
+  <div class="note" style="left:88%;animation-duration:16s;animation-delay:9s;">♪</div>
+
+  <div class="hero-content">
+    <div class="hero-badge"><span class="dot"></span><span data-it="Musica generata dall'AI" data-en="AI-Generated Music">Musica generata dall'AI</span></div>
+    <h1 class="hero-title">
+      <span data-it="La tua canzone" data-en="Your song,">La tua canzone,</span>
+      <span class="line-gold" data-it="unica e personale." data-en="unique & personal.">unica e personale.</span>
+    </h1>
+    <p class="hero-subtitle" data-it="Descrivi l'emozione, l'occasione, il messaggio. Noi creiamo la canzone perfetta con l'intelligenza artificiale. In 24 ore." data-en="Describe the emotion, the occasion, the message. We create the perfect song with artificial intelligence. In 24 hours.">
+      Descrivi l'emozione, l'occasione, il messaggio. Noi creiamo la canzone perfetta con l'intelligenza artificiale. In 24 ore.
+    </p>
+    <div class="hero-cta">
+      <a href="#order" class="btn btn-primary">
+        <span>♪</span> <span data-it="Crea la tua canzone" data-en="Create your song">Crea la tua canzone</span>
+      </a>
+      <a href="#howItWorks" class="btn btn-ghost" data-it="Scopri come" data-en="Learn how">Scopri come</a>
+    </div>
+    <div class="hero-price">
+      <div class="price-tag">€13,99</div>
+      <div class="price-label" data-it="per canzone — consegna entro 24h" data-en="per song — delivered within 24h">per canzone — consegna entro 24h</div>
+    </div>
+  </div>
+
+  <div class="hero-visual">
+    <div class="waveform" id="waveform"></div>
+    <div class="vinyl"></div>
+  </div>
+
+  <div class="hero-waves">
+    <svg viewBox="0 0 1440 180" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+      <path class="wave-path" d="M0,60 C360,120 1080,0 1440,80 L1440,180 L0,180 Z" fill="rgba(18,18,26,1)"/>
+      <path class="wave-path" d="M0,80 C480,140 960,20 1440,100 L1440,180 L0,180 Z" fill="rgba(18,18,26,0.5)"/>
+      <path class="wave-path" d="M0,100 C600,160 840,40 1440,120 L1440,180 L0,180 Z" fill="rgba(18,18,26,0.3)"/>
+    </svg>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="howItWorks">
+  <div class="glow-circle" style="width:400px;height:400px;background:var(--accent);top:-100px;right:10%;"></div>
+  <div class="reveal">
+    <p class="section-label" data-it="Il processo" data-en="The process">Il processo</p>
+    <h2 class="section-title" data-it="Come funziona?" data-en="How does it work?">Come funziona?</h2>
+    <p class="section-sub" data-it="Tre semplici passi per avere la tua canzone personalizzata." data-en="Three simple steps to get your personalized song.">Tre semplici passi per avere la tua canzone personalizzata.</p>
+  </div>
+  <div class="steps">
+    <div class="step reveal" data-num="01">
+      <div class="step-icon">✍️</div>
+      <h3 data-it="Racconta la tua storia" data-en="Tell your story">Racconta la tua storia</h3>
+      <p data-it="Descrivi per chi è la canzone, quale emozione vuoi trasmettere e i dettagli che la rendono speciale." data-en="Describe who the song is for, what emotion you want to convey, and the details that make it special.">Descrivi per chi è la canzone, quale emozione vuoi trasmettere e i dettagli che la rendono speciale.</p>
+    </div>
+    <div class="step reveal" data-num="02" style="transition-delay:0.1s">
+      <div class="step-icon">🎵</div>
+      <h3 data-it="Scegli il genere" data-en="Choose the genre">Scegli il genere</h3>
+      <p data-it="Pop, rap, hip-hop, ballata, compleanno, jazz... scegli lo stile musicale che preferisci." data-en="Pop, rap, hip-hop, ballad, birthday, jazz... choose the musical style you prefer.">Pop, rap, hip-hop, ballata, compleanno, jazz... scegli lo stile musicale che preferisci.</p>
+    </div>
+    <div class="step reveal" data-num="03" style="transition-delay:0.2s">
+      <div class="step-icon">📧</div>
+      <h3 data-it="Ricevi la canzone" data-en="Receive your song">Ricevi la canzone</h3>
+      <p data-it="Inserisci la tua email e ricevi la canzone finita entro 24 ore, pronta da ascoltare e condividere." data-en="Enter your email and receive the finished song within 24 hours, ready to listen and share.">Inserisci la tua email e ricevi la canzone finita entro 24 ore, pronta da ascoltare e condividere.</p>
+    </div>
+    <div class="step reveal" data-num="04" style="transition-delay:0.3s">
+      <div class="step-icon">🤖</div>
+      <h3 data-it="AI al lavoro" data-en="AI at work">AI al lavoro</h3>
+      <p data-it="I nostri modelli di intelligenza artificiale compongono testi, melodia e produzione su misura per te." data-en="Our artificial intelligence models compose lyrics, melody and production tailor-made for you.">I nostri modelli di intelligenza artificiale compongono testi, melodia e produzione su misura per te.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ORDER FORM -->
+<section id="order">
+  <div class="glow-circle" style="width:500px;height:500px;background:var(--gold);bottom:-200px;left:-100px;"></div>
+  <div class="reveal">
+    <p class="section-label" data-it="Ordina ora" data-en="Order now">Ordina ora</p>
+    <h2 class="section-title" data-it="Crea la tua canzone" data-en="Create your song">Crea la tua canzone</h2>
+    <p class="section-sub" data-it="Compila il modulo e noi ci occupiamo del resto. Semplice, veloce, magico." data-en="Fill out the form and we'll take care of the rest. Simple, fast, magical.">Compila il modulo e noi ci occupiamo del resto. Semplice, veloce, magico.</p>
+  </div>
+  <div class="order-grid">
+    <!-- FORM -->
+    <div>
+      <div class="form-card reveal">
+        <h3 data-it="📝 Racconta la storia" data-en="📝 Tell the story">📝 Racconta la storia</h3>
+        <p class="sub" data-it="Descrivi per chi è, in quale occasione, cosa deve trasmettere. Più dettagli dai, più sarà personale!" data-en="Describe who it's for, on what occasion, what it should express. The more details you give, the more personal it will be!">Descrivi per chi è, in quale occasione, cosa deve trasmettere. Più dettagli dai, più sarà personale!</p>
+        <div class="form-row">
+          <label for="storyText" data-it="La tua storia" data-en="Your story">La tua storia</label>
+          <textarea id="storyText" maxlength="800" placeholder="Es: La canzone è per mio figlio Marco che compie 8 anni. È appassionato di dinosauri e calcio, vuole diventare un calciatore. Vuole qualcosa di divertente e energico che lo faccia ridere..." oninput="updateSummary()"></textarea>
+          <div class="char-count"><span id="charCount">0</span>/800</div>
+        </div>
+        <div class="form-row">
+          <label for="recipient" data-it="Per chi è la canzone?" data-en="Who is the song for?">Per chi è la canzone?</label>
+          <input type="text" id="recipient" placeholder="Es: Marco, mia moglie, il mio migliore amico..." oninput="updateSummary()">
+        </div>
+        <div class="form-row">
+          <label for="occasion" data-it="Occasione" data-en="Occasion">Occasione</label>
+          <select id="occasion" onchange="updateSummary()">
+            <option value="" data-it="Seleziona un'occasione" data-en="Select an occasion">Seleziona un'occasione</option>
+            <option value="Compleanno" data-it="🎂 Compleanno" data-en="🎂 Birthday">🎂 Compleanno</option>
+            <option value="Anniversario" data-it="💍 Anniversario / Matrimonio" data-en="💍 Anniversary / Wedding">💍 Anniversario / Matrimonio</option>
+            <option value="Laurea" data-it="🎓 Laurea" data-en="🎓 Graduation">🎓 Laurea</option>
+            <option value="Natale" data-it="🎄 Natale / Festa" data-en="🎄 Christmas / Holiday">🎄 Natale / Festa</option>
+            <option value="Amore" data-it="❤️ Dichiarazione d'amore" data-en="❤️ Love declaration">❤️ Dichiarazione d'amore</option>
+            <option value="Amicizia" data-it="🤝 Amicizia" data-en="🤝 Friendship">🤝 Amicizia</option>
+            <option value="Altro" data-it="✨ Altro / Personalizzato" data-en="✨ Other / Custom">✨ Altro / Personalizzato</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-card reveal" style="margin-top:24px;transition-delay:0.1s">
+        <h3 data-it="🎵 Scegli il genere" data-en="🎵 Choose the genre">🎵 Scegli il genere</h3>
+        <p class="sub" data-it="Puoi selezionare uno o più stili. Aggiungi note aggiuntive se vuoi qualcosa di specifico." data-en="You can select one or more styles. Add additional notes if you want something specific.">Puoi selezionare uno o più stili. Aggiungi note aggiuntive se vuoi qualcosa di specifico.</p>
+        <div class="genre-chips" id="genreChips">
+          <button class="chip" onclick="toggleChip(this)" data-val="Pop">🎤 Pop</button>
+          <button class="chip" onclick="toggleChip(this)" data-val="Rap">🎧 Rap</button>
+          <button class="chip" onclick="toggleChip(this)" data-val="Hip-Hop">🔥 Hip-Hop</button>
+          <button class="chip" onclick="toggleChip(this)" data-val="Ballata">🎻 Ballata</button>
+          <button class="chip" onclick="toggleChip(this)" data-val="Canzone di compleanno">🎂 Compleanno</button>
+          <button class="chip" onclick="toggleChip(this)" data-val="Jazz">🎷 Jazz</button>
+          <button class="chip" onclick="toggleChip(this)" data-val="Rock">🎸 Rock</button>
+          <button class="chip" onclick="toggleChip(this)" data-val="Elettronica">⚡ Elettronica</button>
+          <button class="chip" onclick="toggleChip(this)" data-val="R&B">🎙️ R&B</button>
+          <button class="chip" onclick="toggleChip(this)" data-val="Classica">🎹 Classica</button>
+          <button class="chip" onclick="toggleChip(this)" data-val="Bossa Nova">🌴 Bossa Nova</button>
+          <button class="chip" onclick="toggleChip(this)" data-val="Country">🤠 Country</button>
+        </div>
+        <div class="form-row">
+          <label for="genreNotes" data-it="Note aggiuntive sul genere (opzionale)" data-en="Additional notes on the genre (optional)">Note aggiuntive sul genere (opzionale)</label>
+          <textarea id="genreNotes" maxlength="300" rows="3" placeholder="Es: Voglio che sia energica, con un ritmo veloce, ma con un ritornello lento e romantico..." oninput="updateSummary()"></textarea>
+        </div>
+        <div class="form-row">
+          <label for="mood" data-it="Umore / atmosfera" data-en="Mood / atmosphere">Umore / atmosfera</label>
+          <select id="mood" onchange="updateSummary()">
+            <option value="" data-it="Seleziona un mood" data-en="Select a mood">Seleziona un mood</option>
+            <option value="Divertente e allegro">😄 Divertente e allegro</option>
+            <option value="Romantico e tenero">💕 Romantico e tenero</option>
+            <option value="Energico e motivante">💪 Energico e motivante</option>
+            <option value="Nostalgico e malinconico">🌙 Nostalgico e malinconico</option>
+            <option value="Emozionante e commovente">😢 Emozionante e commovente</option>
+            <option value="Rilassante e sognante">☁️ Rilassante e sognante</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- SUMMARY + EMAIL -->
+    <div>
+      <div class="order-summary reveal" style="transition-delay:0.15s">
+        <h3 data-it="🎶 Il tuo ordine" data-en="🎶 Your order">🎶 Il tuo ordine</h3>
+        <div class="summary-divider"></div>
+        <div class="summary-item">
+          <span class="summary-key" data-it="Per:" data-en="For:">Per:</span>
+          <span class="summary-val" id="sumRecipient" style="color:var(--text-dim)">—</span>
+        </div>
+        <div class="summary-item">
+          <span class="summary-key" data-it="Occasione:" data-en="Occasion:">Occasione:</span>
+          <span class="summary-val" id="sumOccasion" style="color:var(--text-dim)">—</span>
+        </div>
+        <div class="summary-item">
+          <span class="summary-key" data-it="Genere:" data-en="Genre:">Genere:</span>
+          <span class="summary-val" id="sumGenre" style="color:var(--text-dim)">—</span>
+        </div>
+        <div class="summary-item">
+          <span class="summary-key" data-it="Mood:" data-en="Mood:">Mood:</span>
+          <span class="summary-val" id="sumMood" style="color:var(--text-dim)">—</span>
+        </div>
+        <div class="summary-divider"></div>
+        <div class="summary-total">
+          <span class="label" data-it="Totale" data-en="Total">Totale</span>
+          <span class="price">€13,99</span>
+        </div>
+
+        <div class="email-section">
+          <div class="form-row">
+            <label for="clientEmail" data-it="📧 La tua email" data-en="📧 Your email">📧 La tua email</label>
+            <input type="email" id="clientEmail" placeholder="nome@email.com" oninput="checkPaidStatus()">
+            <div class="privacy-note">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <span data-it="La tua email è al sicuro. Non viene mostrata a terzi." data-en="Your email is safe. It is not shown to third parties.">La tua email è al sicuro. Non viene mostrata a terzi.</span>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <label style="display:flex;align-items:center;gap:10px;cursor:pointer;text-transform:none;font-size:0.85rem;color:var(--text-dim)">
+              <input type="checkbox" id="privacyCheck" style="width:auto;accent-color:var(--gold)">
+              <span data-it="Accetto la " data-en="I accept the ">Accetto la </span><a href="#" onclick="openPrivacy()" style="color:var(--gold);" data-it="Privacy Policy" data-en="Privacy Policy">Privacy Policy</a>
+            </label>
+          </div>
+          <div class="form-row">
+            <label style="display:flex;align-items:center;gap:10px;cursor:pointer;text-transform:none;font-size:0.85rem;color:var(--text-dim)">
+              <input type="checkbox" id="termsCheck" style="width:auto;accent-color:var(--gold)">
+              <span data-it="Accetto i Termini di Servizio e il trattamento dei dati personali" data-en="I accept the Terms of Service and the processing of personal data">Accetto i Termini di Servizio e il trattamento dei dati personali</span>
+            </label>
+          </div>
+
+          <!-- STEP 1: genera codice + paga -->
+          <div id="paymentStep">
+            <!-- 1a: Genera codice -->
+            <div id="generateCodeBox">
+              <button class="btn btn-accent" style="width:100%;justify-content:center;font-size:1rem;padding:16px;" onclick="generateCode()">
+                <span>🔑</span>
+                <span data-it="Genera il tuo codice di sblocco" data-en="Generate your unlock code">Genera il tuo codice di sblocco</span>
+              </button>
+              <p style="text-align:center;color:var(--text-dim);font-size:0.78rem;margin-top:10px;" data-it="Riceverai un codice personale da inserire dopo il pagamento." data-en="You'll get a personal code to enter after payment.">Riceverai un codice personale da inserire dopo il pagamento.</p>
+            </div>
+
+            <!-- 1b: Mostra codice + bottoni pagamento (visibile dopo generazione) -->
+            <div id="codeRevealBox" style="display:none;">
+              <div style="background:var(--dark);border:1.5px solid var(--gold);border-radius:14px;padding:20px 24px;margin-bottom:20px;text-align:center;">
+                <p style="color:var(--text-dim);font-size:0.8rem;margin-bottom:10px;text-transform:uppercase;letter-spacing:0.08em;" data-it="Il tuo codice personale" data-en="Your personal code">Il tuo codice personale</p>
+                <div id="displayCode" style="font-family:var(--font-display);font-size:2rem;font-weight:900;color:var(--gold);letter-spacing:0.15em;"></div>
+                <button onclick="copyCode()" style="background:none;border:none;color:var(--text-dim);font-size:0.8rem;cursor:pointer;margin-top:10px;text-decoration:underline;" data-it="📋 Copia codice" data-en="📋 Copy code">📋 Copia codice</button>
+                <p style="color:var(--error);font-size:0.78rem;margin-top:8px;" data-it="⚠️ Salvalo! Ti servirà dopo il pagamento." data-en="⚠️ Save it! You'll need it after payment.">⚠️ Salvalo! Ti servirà dopo il pagamento.</p>
+              </div>
+
+              <button class="btn btn-primary" style="width:100%;justify-content:center;font-size:1rem;padding:18px;" onclick="goToPayment('stripe')">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+                <span data-it="Paga €13,99 con Carta (Stripe)" data-en="Pay €13.99 with Card (Stripe)">Paga €13,99 con Carta (Stripe)</span>
+              </button>
+              <div style="display:flex;align-items:center;gap:10px;margin:12px 0;">
+                <div style="flex:1;height:1px;background:rgba(255,255,255,0.08)"></div>
+                <span style="color:var(--text-dim);font-size:0.78rem;" data-it="oppure" data-en="or">oppure</span>
+                <div style="flex:1;height:1px;background:rgba(255,255,255,0.08)"></div>
+              </div>
+              <button class="btn" style="width:100%;justify-content:center;font-size:1rem;padding:16px;background:#0070ba;color:#fff;border-radius:50px;" onclick="goToPayment('paypal')">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0"><path d="M7.076 21.337H2.47a.641.641 0 0 1-.633-.74L4.944.901C5.026.382 5.474 0 5.998 0h7.46c2.57 0 4.578.543 5.69 1.81 1.01 1.15 1.304 2.42 1.012 4.287-.023.143-.047.288-.077.437-.983 5.05-4.349 6.797-8.647 6.797h-2.19c-.524 0-.968.382-1.05.9l-1.12 7.106zm14.146-14.42a3.35 3.35 0 0 0-.607-.541c-.013.076-.026.175-.041.254-.93 4.778-4.005 7.201-9.138 7.201h-2.19a.563.563 0 0 0-.556.479l-1.187 7.527h-.506l-.24 1.516a.56.56 0 0 0 .554.647h3.882c.46 0 .85-.334.922-.788.06-.26.76-4.852.816-5.09a.932.932 0 0 1 .923-.788h.58c3.76 0 6.705-1.528 7.565-5.946.36-1.847.174-3.388-.777-4.471z"/></svg>
+                <span data-it="Paga con PayPal" data-en="Pay with PayPal">Paga con PayPal</span>
+              </button>
+              <p style="text-align:center;color:var(--text-dim);font-size:0.75rem;margin-top:10px;" data-it="🔒 Pagamento sicuro · Dopo il pagamento torna qui e inserisci il codice" data-en="🔒 Secure payment · After payment return here and enter the code">🔒 Pagamento sicuro · Dopo il pagamento torna qui e inserisci il codice</p>
+
+              <!-- Campo inserimento codice -->
+              <div style="margin-top:20px;border-top:1px solid rgba(255,255,255,0.07);padding-top:20px;">
+                <label style="color:var(--gold);font-size:0.82rem;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;margin-bottom:8px;display:block;" data-it="Inserisci il codice dopo aver pagato" data-en="Enter the code after paying">Inserisci il codice dopo aver pagato</label>
+                <div style="display:flex;gap:10px;">
+                  <input type="text" id="unlockCodeInput" placeholder="es. CZN-4X9Z-28" style="flex:1;text-transform:uppercase;letter-spacing:0.1em;font-weight:700;" oninput="this.value=this.value.toUpperCase()">
+                  <button class="btn btn-primary" style="padding:14px 20px;flex-shrink:0;" onclick="verifyCode()" data-it="Sblocca" data-en="Unlock">Sblocca</button>
+                </div>
+                <p id="codeError" style="color:var(--error);font-size:0.8rem;margin-top:8px;display:none;" data-it="❌ Codice non valido. Controlla e riprova." data-en="❌ Invalid code. Check and try again.">❌ Codice non valido. Controlla e riprova.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- STEP 2: Pagamento verificato — sblocca invio -->
+          <div id="sendStep" style="display:none;">
+            <div style="background:rgba(61,214,140,0.08);border:1.5px solid rgba(61,214,140,0.3);border-radius:12px;padding:16px 20px;margin-bottom:18px;display:flex;align-items:center;gap:12px;">
+              <span style="font-size:1.5rem;">✅</span>
+              <div>
+                <div style="font-weight:700;color:var(--success);font-size:0.95rem;" data-it="Pagamento verificato!" data-en="Payment verified!">Pagamento verificato!</div>
+                <div style="color:var(--text-dim);font-size:0.8rem;" data-it="Ora puoi inviare la tua richiesta." data-en="You can now send your request.">Ora puoi inviare la tua richiesta.</div>
+              </div>
+            </div>
+            <button class="btn btn-primary" style="width:100%;justify-content:center;font-size:1rem;padding:18px;" onclick="submitOrder()">
+              <span>🎵</span> <span data-it="Invia la mia richiesta" data-en="Send my request">Invia la mia richiesta</span>
+            </button>
+            <p style="text-align:center;color:var(--text-dim);font-size:0.78rem;margin-top:12px;" data-it="Riceverai la tua canzone via email entro 24 ore 🎶" data-en="You will receive your song by email within 24 hours 🎶">Riceverai la tua canzone via email entro 24 ore 🎶</p>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- EXAMPLES / TESTIMONIALS -->
+<section id="examples">
+  <div class="reveal" style="text-align:center">
+    <p class="section-label" data-it="Cosa abbiamo creato" data-en="What we've created">Cosa abbiamo creato</p>
+    <h2 class="section-title" data-it="Canzoni che hanno fatto emozionare" data-en="Songs that moved people">Canzoni che hanno fatto emozionare</h2>
+  </div>
+  <div class="examples-grid">
+    <div class="example-card reveal">
+      <div class="example-tag">🎂 Compleanno / Pop</div>
+      <p data-it='"Ho chiesto una canzone pop per il compleanno di mia figlia di 6 anni con dinosauri e arcobaleni. Il risultato ci ha fatto ridere e piangere insieme!"' data-en='"I asked for a pop song for my 6-year-old daughter\'s birthday with dinosaurs and rainbows. The result made us laugh and cry together!"'>
+        "Ho chiesto una canzone pop per il compleanno di mia figlia di 6 anni con dinosauri e arcobaleni. Il risultato ci ha fatto ridere e piangere insieme!"
+      </p>
+      <span class="author">— Giulia M., Milano</span>
+    </div>
+    <div class="example-card reveal" style="transition-delay:0.1s">
+      <div class="example-tag">❤️ Amore / Ballata</div>
+      <p data-it='"Una ballata romantica con i nomi nostri, il posto dove ci siamo conosciuti, il nostro animale. Sembrava scritta da un vero cantautore."' data-en='"A romantic ballad with our names, the place where we met, our pet. It seemed written by a real singer-songwriter."'>
+        "Una ballata romantica con i nomi nostri, il posto dove ci siamo conosciuti, il nostro animale. Sembrava scritta da un vero cantautore."
+      </p>
+      <span class="author">— Lorenzo P., Roma</span>
+    </div>
+    <div class="example-card reveal" style="transition-delay:0.2s">
+      <div class="example-tag">🎓 Laurea / Hip-Hop</div>
+      <p data-it='"Rap per la laurea del mio migliore amico, con riferimenti al suo corso, ai professori, alle notti a studiare. Lui non si aspettava nulla del genere!"' data-en='"Rap for my best friend\'s graduation, with references to his course, professors, late-night study sessions. He didn\'t expect anything like it!"'>
+        "Rap per la laurea del mio migliore amico, con riferimenti al suo corso, ai professori, alle notti a studiare. Lui non si aspettava nulla del genere!"
+      </p>
+      <span class="author">— Sofia R., Napoli</span>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section id="faq">
+  <div class="reveal" style="text-align:center">
+    <p class="section-label">FAQ</p>
+    <h2 class="section-title" data-it="Domande frequenti" data-en="Frequently asked questions">Domande frequenti</h2>
+  </div>
+  <div class="faq-list reveal">
+    <div class="faq-item">
+      <div class="faq-q" onclick="toggleFaq(this)">
+        <span data-it="In quanto tempo ricevo la canzone?" data-en="How long does it take to receive the song?">In quanto tempo ricevo la canzone?</span>
+        <span class="faq-icon">+</span>
+      </div>
+      <div class="faq-a"><p data-it="La consegna standard è entro 24 ore dall'ordine. Per la maggior parte degli ordini la ricezione avviene in poche ore." data-en="Standard delivery is within 24 hours of the order. For most orders, you receive it in a few hours.">La consegna standard è entro 24 ore dall'ordine. Per la maggior parte degli ordini la ricezione avviene in poche ore.</p></div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-q" onclick="toggleFaq(this)">
+        <span data-it="In quale formato ricevo la canzone?" data-en="In what format do I receive the song?">In quale formato ricevo la canzone?</span>
+        <span class="faq-icon">+</span>
+      </div>
+      <div class="faq-a"><p data-it="Riceverai un file audio MP3 di alta qualità e, se richiesto, anche il testo completo della canzone in formato PDF." data-en="You will receive a high-quality MP3 audio file and, if requested, also the full song lyrics in PDF format.">Riceverai un file audio MP3 di alta qualità e, se richiesto, anche il testo completo della canzone in formato PDF.</p></div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-q" onclick="toggleFaq(this)">
+        <span data-it="Posso richiedere una revisione?" data-en="Can I request a revision?">Posso richiedere una revisione?</span>
+        <span class="faq-icon">+</span>
+      </div>
+      <div class="faq-a"><p data-it="Sì! Se il risultato non ti soddisfa al 100%, puoi richiedere fino a 2 revisioni gratuite rispondendo alla mail che ti invieremo." data-en="Yes! If the result doesn't satisfy you 100%, you can request up to 2 free revisions by replying to the email we'll send you.">Sì! Se il risultato non ti soddisfa al 100%, puoi richiedere fino a 2 revisioni gratuite rispondendo alla mail che ti invieremo.</p></div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-q" onclick="toggleFaq(this)">
+        <span data-it="La canzone è mia al 100%?" data-en="Is the song 100% mine?">La canzone è mia al 100%?</span>
+        <span class="faq-icon">+</span>
+      </div>
+      <div class="faq-a"><p data-it="Sì. Una volta acquistata, la canzone è tua per uso personale. Puoi condividerla con amici e famiglia liberamente." data-en="Yes. Once purchased, the song is yours for personal use. You can share it freely with friends and family.">Sì. Una volta acquistata, la canzone è tua per uso personale. Puoi condividerla con amici e famiglia liberamente.</p></div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-q" onclick="toggleFaq(this)">
+        <span data-it="Come viene usata la mia email?" data-en="How is my email used?">Come viene usata la mia email?</span>
+        <span class="faq-icon">+</span>
+      </div>
+      <div class="faq-a"><p data-it="La tua email viene usata esclusivamente per consegnarti la canzone. Non la condividiamo mai con terze parti e non ti invieremo spam. Leggi la nostra Privacy Policy per tutti i dettagli." data-en="Your email is used exclusively to deliver your song. We never share it with third parties and we won't send you spam. Read our Privacy Policy for all details.">La tua email viene usata esclusivamente per consegnarti la canzone. Non la condividiamo mai con terze parti e non ti invieremo spam. Leggi la nostra Privacy Policy per tutti i dettagli.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">CanzonAI</div>
+  <div class="footer-links">
+    <a href="#howItWorks" data-it="Come funziona" data-en="How it works">Come funziona</a>
+    <a href="#order" data-it="Ordina" data-en="Order">Ordina</a>
+    <a href="#faq" data-it="FAQ" data-en="FAQ">FAQ</a>
+    <a href="#" onclick="openPrivacy()" data-it="Privacy Policy" data-en="Privacy Policy">Privacy Policy</a>
+    <a href="#" onclick="openAdmin()" data-it="Area Admin" data-en="Admin Area">Area Admin</a>
+  </div>
+  <div class="footer-bottom">
+    © 2024 CanzonAI · <span data-it="Tutti i diritti riservati · Sito realizzato con ♪ e AI" data-en="All rights reserved · Website made with ♪ and AI">Tutti i diritti riservati · Sito realizzato con ♪ e AI</span>
+  </div>
+</footer>
+
+<!-- COOKIE BANNER -->
+<div id="cookieBanner">
+  <div class="cookie-text">
+    <span data-it="🍪 Utilizziamo cookie tecnici per garantire il corretto funzionamento del sito e proteggere la tua privacy durante l'invio dei dati. Nessun cookie di tracciamento senza il tuo consenso." data-en="🍪 We use technical cookies to ensure the correct functioning of the site and to protect your privacy when sending data. No tracking cookies without your consent.">
+      🍪 Utilizziamo cookie tecnici per garantire il corretto funzionamento del sito e proteggere la tua privacy durante l'invio dei dati. Nessun cookie di tracciamento senza il tuo consenso.
+    </span>
+    <a href="#" onclick="openPrivacy()"> <span data-it="Leggi di più" data-en="Read more">Leggi di più</span></a>
+  </div>
+  <div class="cookie-btns">
+    <button class="btn btn-ghost" style="padding:10px 22px;font-size:0.85rem;" onclick="rejectCookies()" data-it="Solo necessari" data-en="Necessary only">Solo necessari</button>
+    <button class="btn btn-primary" style="padding:10px 22px;font-size:0.85rem;" onclick="acceptCookies()" data-it="Accetta tutti" data-en="Accept all">Accetta tutti</button>
+  </div>
+</div>
+
+<!-- ADMIN MODAL -->
+<div id="adminModal">
+  <div class="admin-box">
+    <div class="admin-header">
+      <h2>🔐 <span data-it="Area Amministratore" data-en="Administrator Area">Area Amministratore</span></h2>
+      <button class="admin-close" onclick="closeAdmin()">✕</button>
+    </div>
+    <div class="admin-body" id="adminBody">
+      <!-- Login -->
+      <div class="admin-login" id="adminLogin">
+        <h3 data-it="Accesso Riservato" data-en="Restricted Access">Accesso Riservato</h3>
+        <div class="form-row">
+          <label data-it="Password" data-en="Password">Password</label>
+          <input type="password" id="adminPwd" placeholder="••••••••" onkeydown="if(event.key==='Enter')checkAdmin()">
+        </div>
+        <button class="btn btn-primary" style="width:100%;justify-content:center;" onclick="checkAdmin()" data-it="Accedi" data-en="Login">Accedi</button>
+        <p id="adminErr" style="color:var(--error);text-align:center;margin-top:12px;font-size:0.85rem;display:none;" data-it="Password errata" data-en="Wrong password">Password errata</p>
+      </div>
+      <!-- Dashboard (hidden) -->
+      <div id="adminDash" style="display:none;">
+        <div class="admin-stats">
+          <div class="stat-card"><div class="stat-num" id="statTotal">0</div><div class="stat-label" data-it="Ordini totali" data-en="Total orders">Ordini totali</div></div>
+          <div class="stat-card"><div class="stat-num" id="statNew">0</div><div class="stat-label" data-it="Nuovi oggi" data-en="New today">Nuovi oggi</div></div>
+          <div class="stat-card"><div class="stat-num" id="statRevenue">€0</div><div class="stat-label" data-it="Guadagno totale" data-en="Total revenue">Guadagno totale</div></div>
+        </div>
+        <h3 style="margin-bottom:20px;" data-it="📋 Ordini ricevuti" data-en="📋 Orders received">📋 Ordini ricevuti</h3>
+        <div style="overflow-x:auto;">
+          <table class="orders-table">
+            <thead>
+              <tr>
+                <th data-it="Email cliente" data-en="Client email">Email cliente</th>
+                <th data-it="Per" data-en="For">Per</th>
+                <th data-it="Occasione" data-en="Occasion">Occasione</th>
+                <th data-it="Genere" data-en="Genre">Genere</th>
+                <th data-it="Data" data-en="Date">Data</th>
+                <th data-it="Stato" data-en="Status">Stato</th>
+                <th data-it="Azione" data-en="Action">Azione</th>
+              </tr>
+            </thead>
+            <tbody id="ordersBody">
+              <tr><td colspan="7" style="text-align:center;padding:40px;color:var(--text-dim);" data-it="Nessun ordine ancora" data-en="No orders yet">Nessun ordine ancora</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div style="margin-top:24px;display:flex;gap:12px;flex-wrap:wrap;">
+          <button class="btn btn-ghost" onclick="exportCSV()" data-it="📥 Esporta CSV" data-en="📥 Export CSV">📥 Esporta CSV</button>
+          <button class="btn" style="background:var(--error);color:#fff;" onclick="clearOrders()" data-it="🗑️ Svuota ordini" data-en="🗑️ Clear orders">🗑️ Svuota ordini</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PRIVACY MODAL -->
+<div id="privacyModal">
+  <div class="privacy-box">
+    <div class="admin-header">
+      <h2 data-it="🔒 Privacy Policy" data-en="🔒 Privacy Policy">🔒 Privacy Policy</h2>
+      <button class="admin-close" onclick="closePrivacy()">✕</button>
+    </div>
+    <div class="privacy-content">
+      <p data-it="Ultimo aggiornamento: Gennaio 2024" data-en="Last updated: January 2024">Ultimo aggiornamento: Gennaio 2024</p>
+      <h3 data-it="Chi siamo" data-en="Who we are">Chi siamo</h3>
+      <p data-it="CanzonAI è un servizio di creazione musicale basato su intelligenza artificiale. Il titolare del trattamento dei dati è CanzonAI." data-en="CanzonAI is a music creation service based on artificial intelligence. The data controller is CanzonAI.">CanzonAI è un servizio di creazione musicale basato su intelligenza artificiale. Il titolare del trattamento dei dati è CanzonAI.</p>
+      <h3 data-it="Quali dati raccogliamo" data-en="What data we collect">Quali dati raccogliamo</h3>
+      <p data-it="Raccogliamo esclusivamente: indirizzo email del cliente, preferenze sulla canzone (testo, genere, mood, occasione). Non raccogliamo dati di pagamento, dati sensibili o informazioni non necessarie al servizio." data-en="We collect exclusively: the customer's email address, song preferences (text, genre, mood, occasion). We do not collect payment data, sensitive data, or information not necessary for the service.">Raccogliamo esclusivamente: indirizzo email del cliente, preferenze sulla canzone (testo, genere, mood, occasione). Non raccogliamo dati di pagamento, dati sensibili o informazioni non necessarie al servizio.</p>
+      <h3 data-it="Come usiamo i dati" data-en="How we use the data">Come usiamo i dati</h3>
+      <p data-it="L'email viene usata esclusivamente per consegnare la canzone richiesta. Le preferenze sulla canzone vengono usate unicamente per la produzione musicale. Non condividiamo i tuoi dati con terze parti per scopi commerciali." data-en="The email is used exclusively to deliver the requested song. Song preferences are used solely for music production. We do not share your data with third parties for commercial purposes.">L'email viene usata esclusivamente per consegnare la canzone richiesta. Le preferenze sulla canzone vengono usate unicamente per la produzione musicale. Non condividiamo i tuoi dati con terze parti per scopi commerciali.</p>
+      <h3 data-it="Cookie" data-en="Cookies">Cookie</h3>
+      <p data-it="Utilizziamo solo cookie tecnici strettamente necessari al funzionamento del sito (es. memorizzazione del consenso cookie). Non utilizziamo cookie di profilazione o di tracciamento senza il tuo consenso esplicito." data-en="We use only technical cookies strictly necessary for the functioning of the site (e.g. storing cookie consent). We do not use profiling or tracking cookies without your explicit consent.">Utilizziamo solo cookie tecnici strettamente necessari al funzionamento del sito (es. memorizzazione del consenso cookie). Non utilizziamo cookie di profilazione o di tracciamento senza il tuo consenso esplicito.</p>
+      <h3 data-it="I tuoi diritti" data-en="Your rights">I tuoi diritti</h3>
+      <p data-it="Hai il diritto di richiedere l'accesso, la rettifica o la cancellazione dei tuoi dati personali in qualsiasi momento. Per esercitare questi diritti, contattaci tramite il sito." data-en="You have the right to request access, correction, or deletion of your personal data at any time. To exercise these rights, contact us through the site.">Hai il diritto di richiedere l'accesso, la rettifica o la cancellazione dei tuoi dati personali in qualsiasi momento. Per esercitare questi diritti, contattaci tramite il sito.</p>
+      <h3 data-it="Conservazione dei dati" data-en="Data retention">Conservazione dei dati</h3>
+      <p data-it="I tuoi dati vengono conservati per il tempo strettamente necessario all'erogazione del servizio e non oltre 12 mesi dalla data dell'ordine." data-en="Your data is stored for the time strictly necessary to provide the service and no longer than 12 months from the date of the order.">I tuoi dati vengono conservati per il tempo strettamente necessario all'erogazione del servizio e non oltre 12 mesi dalla data dell'ordine.</p>
+      <div style="margin-top:24px;">
+        <button class="btn btn-primary" onclick="closePrivacy()" style="width:100%;justify-content:center;" data-it="Ho capito" data-en="Got it">Ho capito</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+// ─── LANGUAGE ───
+let lang = 'it';
+function setLang(l) {
+  lang = l;
+  document.querySelectorAll('#langToggle button').forEach((b,i) => {
+    b.classList.toggle('active', (i===0 && l==='it') || (i===1 && l==='en'));
+  });
+  document.querySelectorAll('[data-it]').forEach(el => {
+    if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
+      if (el.placeholder) {
+        // handled via data attr if needed
+      }
+    } else {
+      el.textContent = el.getAttribute('data-'+l) || el.getAttribute('data-it');
+    }
+  });
+  // Update select options
+  document.querySelectorAll('select option[data-it]').forEach(o => {
+    o.textContent = o.getAttribute('data-'+l) || o.getAttribute('data-it');
+  });
+  document.documentElement.lang = l;
+}
+
+// ─── WAVEFORM ───
+(function buildWaveform() {
+  const wf = document.getElementById('waveform');
+  const heights = [30,50,70,90,100,80,60,45,75,95,85,55,40,65,85,60,35,70,100,80,50,90,40,75,60];
+  heights.forEach((h, i) => {
+    const bar = document.createElement('div');
+    bar.className = 'waveform-bar';
+    bar.style.cssText = `animation-delay:${i*0.06}s; height:${h}%`;
+    wf.appendChild(bar);
+  });
+})();
+
+// ─── NAV SCROLL ───
+window.addEventListener('scroll', () => {
+  document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 60);
+});
+
+// ─── REVEAL ON SCROLL ───
+const revealObserver = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.12 });
+document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+
+// ─── CHAR COUNT ───
+document.getElementById('storyText').addEventListener('input', function() {
+  document.getElementById('charCount').textContent = this.value.length;
+  updateSummary();
+});
+
+// ─── GENRE CHIPS ───
+function toggleChip(el) {
+  el.classList.toggle('selected');
+  updateSummary();
+}
+
+// ─── SUMMARY UPDATE ───
+function updateSummary() {
+  const rec = document.getElementById('recipient').value.trim();
+  const occ = document.getElementById('occasion').value;
+  const mood = document.getElementById('mood').value;
+  const selectedChips = [...document.querySelectorAll('.chip.selected')].map(c => c.getAttribute('data-val'));
+
+  document.getElementById('sumRecipient').textContent = rec || '—';
+  document.getElementById('sumRecipient').style.color = rec ? 'var(--text)' : 'var(--text-dim)';
+
+  document.getElementById('sumOccasion').textContent = occ || '—';
+  document.getElementById('sumOccasion').style.color = occ ? 'var(--text)' : 'var(--text-dim)';
+
+  const genreText = selectedChips.length ? selectedChips.join(', ') : '—';
+  document.getElementById('sumGenre').textContent = genreText;
+  document.getElementById('sumGenre').style.color = selectedChips.length ? 'var(--text)' : 'var(--text-dim)';
+
+  document.getElementById('sumMood').textContent = mood || '—';
+  document.getElementById('sumMood').style.color = mood ? 'var(--text)' : 'var(--text-dim)';
+}
+
+// ─── PAYMENT & ORDER ───
+const ADMIN_EMAIL = 'fraespe2210@gmail.com';
+const ADMIN_PASSWORD = 'canzonai2024';
+const STRIPE_LINK = 'https://buy.stripe.com/bJe8wO8u71G17p39Xy9IQ00';
+const PAYPAL_LINK = 'https://www.paypal.com/paypalme/canzonai/13.99EUR';
+
+let currentCode = null;
+
+// Genera codice univoco tipo CZN-4X9Z-28
+function generateUnlockCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const seg = n => Array.from({length:n}, () => chars[Math.floor(Math.random()*chars.length)]).join('');
+  return `CZN-${seg(4)}-${seg(2)}`;
+}
+
+function validateForm() {
+  const story = document.getElementById('storyText').value.trim();
+  const genres = [...document.querySelectorAll('.chip.selected')].map(c => c.getAttribute('data-val'));
+  const email = document.getElementById('clientEmail').value.trim();
+  const privacy = document.getElementById('privacyCheck').checked;
+  const terms = document.getElementById('termsCheck').checked;
+
+  if (!localStorage.getItem('canzonai_cookies')) {
+    showToast(lang==='it' ? '⚠️ Accetta i cookie prima di procedere' : '⚠️ Accept cookies before proceeding', 'error'); return false;
+  }
+  if (!story) { showToast(lang==='it' ? '⚠️ Raccontaci la storia della canzone!' : '⚠️ Tell us the song story!', 'error'); return false; }
+  if (genres.length === 0) { showToast(lang==='it' ? '⚠️ Seleziona almeno un genere musicale' : '⚠️ Select at least one music genre', 'error'); return false; }
+  if (!email || !email.includes('@')) { showToast(lang==='it' ? "⚠️ Inserisci un'email valida" : '⚠️ Enter a valid email', 'error'); return false; }
+  if (!privacy || !terms) { showToast(lang==='it' ? '⚠️ Accetta Privacy Policy e Termini di Servizio' : '⚠️ Accept Privacy Policy and Terms of Service', 'error'); return false; }
+  return true;
+}
+
+function generateCode() {
+  if (!validateForm()) return;
+
+  // Genera codice e salvalo
+  currentCode = generateUnlockCode();
+  localStorage.setItem('canzonai_code', currentCode);
+  localStorage.setItem('canzonai_code_time', Date.now());
+
+  // Mostra codice nell'UI
+  document.getElementById('displayCode').textContent = currentCode;
+  document.getElementById('generateCodeBox').style.display = 'none';
+  document.getElementById('codeRevealBox').style.display = 'block';
+
+  showToast(lang==='it' ? '🔑 Codice generato! Salvalo prima di pagare.' : '🔑 Code generated! Save it before paying.');
+}
+
+function copyCode() {
+  if (!currentCode) currentCode = localStorage.getItem('canzonai_code');
+  navigator.clipboard.writeText(currentCode).then(() => {
+    showToast(lang==='it' ? '📋 Codice copiato!' : '📋 Code copied!');
+  });
+}
+
+function goToPayment(method) {
+  if (method === 'stripe') {
+    window.open(STRIPE_LINK, '_blank');
+    showToast(lang==='it' ? '💳 Dopo il pagamento torna qui e inserisci il codice!' : '💳 After payment return here and enter the code!');
+  } else {
+    window.open(PAYPAL_LINK, '_blank');
+    showToast(lang==='it' ? '💛 Dopo il pagamento PayPal torna qui e inserisci il codice!' : '💛 After PayPal payment return here and enter the code!');
+  }
+}
+
+function verifyCode() {
+  const input = document.getElementById('unlockCodeInput').value.trim().toUpperCase();
+  const saved = localStorage.getItem('canzonai_code');
+  const savedTime = parseInt(localStorage.getItem('canzonai_code_time') || '0');
+  const expired = Date.now() - savedTime > 24 * 60 * 60 * 1000; // scade dopo 24h
+
+  if (!saved || expired) {
+    document.getElementById('codeError').style.display = 'block';
+    document.getElementById('codeError').textContent = lang==='it' ? '❌ Codice scaduto. Genera un nuovo codice.' : '❌ Code expired. Generate a new code.';
+    return;
+  }
+
+  if (input === saved) {
+    document.getElementById('codeError').style.display = 'none';
+    document.getElementById('paymentStep').style.display = 'none';
+    document.getElementById('sendStep').style.display = 'block';
+    showToast(lang==='it' ? '✅ Codice verificato! Ora invia la tua richiesta.' : '✅ Code verified! Now send your request.');
+  } else {
+    document.getElementById('codeError').style.display = 'block';
+    document.getElementById('codeError').textContent = lang==='it' ? '❌ Codice non valido. Controlla e riprova.' : '❌ Invalid code. Check and try again.';
+  }
+}
+
+function checkPaidStatus() {
+  // Ripristina codice se già generato in precedenza
+  const saved = localStorage.getItem('canzonai_code');
+  if (saved) {
+    currentCode = saved;
+    document.getElementById('displayCode').textContent = saved;
+    document.getElementById('generateCodeBox').style.display = 'none';
+    document.getElementById('codeRevealBox').style.display = 'block';
+  }
+}
+
+function submitOrder() {
+  const story = document.getElementById('storyText').value.trim();
+  const recipient = document.getElementById('recipient').value.trim();
+  const occasion = document.getElementById('occasion').value;
+  const mood = document.getElementById('mood').value;
+  const genreNotes = document.getElementById('genreNotes').value.trim();
+  const email = document.getElementById('clientEmail').value.trim();
+  const privacy = document.getElementById('privacyCheck').checked;
+  const terms = document.getElementById('termsCheck').checked;
+  const genres = [...document.querySelectorAll('.chip.selected')].map(c => c.getAttribute('data-val'));
+
+  if (!story) { showToast(lang==='it' ? '⚠️ Raccontaci la storia della canzone!' : '⚠️ Tell us the song story!', 'error'); return; }
+  if (!email || !email.includes('@')) { showToast(lang==='it' ? '⚠️ Inserisci un\'email valida' : '⚠️ Enter a valid email', 'error'); return; }
+  if (!privacy || !terms) { showToast(lang==='it' ? '⚠️ Accetta Privacy Policy e Termini di Servizio' : '⚠️ Accept Privacy Policy and Terms of Service', 'error'); return; }
+
+  // Salva ordine
+  const orders = JSON.parse(localStorage.getItem('canzonai_orders') || '[]');
+  orders.push({
+    id: Date.now(), email, recipient, occasion,
+    genres: genres.join(', '), mood, story, genreNotes,
+    date: new Date().toLocaleDateString(lang==='it'?'it-IT':'en-US'),
+    status: 'new', paid: true
+  });
+  localStorage.setItem('canzonai_orders', JSON.stringify(orders));
+
+  // Apre client email con tutti i dati
+  const mailtoLink = `mailto:${ADMIN_EMAIL}?subject=🎵 Nuovo Ordine CanzonAI - ${recipient || 'Cliente'}&body=NUOVO ORDINE CANZONAI (PAGATO)%0A%0A-----------------------------%0AEmail cliente: ${email}%0APer: ${recipient}%0AOccasione: ${occasion}%0AGenere: ${genres.join(', ')}%0AMood: ${mood}%0APrezzo pagato: €13,99%0A-----------------------------%0A%0AStoria:%0A${encodeURIComponent(story)}%0A%0ANote genere:%0A${encodeURIComponent(genreNotes)}`;
+  window.location.href = mailtoLink;
+
+  showToast(lang==='it' ? '🎵 Richiesta inviata! Riceverai la canzone entro 24h' : '🎵 Request sent! You\'ll receive your song within 24h');
+
+  // Pulisce
+  localStorage.removeItem('canzonai_code');
+  localStorage.removeItem('canzonai_code_time');
+  setTimeout(() => {
+    document.getElementById('storyText').value = '';
+    document.getElementById('recipient').value = '';
+    document.getElementById('occasion').value = '';
+    document.getElementById('mood').value = '';
+    document.getElementById('genreNotes').value = '';
+    document.getElementById('clientEmail').value = '';
+    document.getElementById('charCount').textContent = '0';
+    document.querySelectorAll('.chip.selected').forEach(c => c.classList.remove('selected'));
+    document.getElementById('privacyCheck').checked = false;
+    document.getElementById('termsCheck').checked = false;
+    document.getElementById('sendStep').style.display = 'none';
+    document.getElementById('paymentStep').style.display = 'block';
+    document.getElementById('generateCodeBox').style.display = 'block';
+    document.getElementById('codeRevealBox').style.display = 'none';
+    document.getElementById('unlockCodeInput').value = '';
+    currentCode = null;
+    updateSummary();
+    window.history.replaceState({}, '', window.location.pathname);
+  }, 1500);
+}
+
+// ─── COOKIE ───
+function acceptCookies() {
+  localStorage.setItem('canzonai_cookies', 'all');
+  hideCookieBanner();
+}
+function rejectCookies() {
+  localStorage.setItem('canzonai_cookies', 'necessary');
+  hideCookieBanner();
+}
+function hideCookieBanner() {
+  document.getElementById('cookieBanner').classList.add('hidden');
+}
+window.addEventListener('load', () => {
+  if (!localStorage.getItem('canzonai_cookies')) {
+    setTimeout(() => document.getElementById('cookieBanner').classList.remove('hidden'), 1500);
+  } else {
+    document.getElementById('cookieBanner').classList.add('hidden');
+  }
+});
+document.getElementById('cookieBanner').classList.add('hidden'); // start hidden
+
+// ─── ADMIN ───
+function openAdmin() {
+  document.getElementById('adminModal').classList.add('visible');
+  document.getElementById('adminLogin').style.display = 'block';
+  document.getElementById('adminDash').style.display = 'none';
+  document.getElementById('adminErr').style.display = 'none';
+  document.getElementById('adminPwd').value = '';
+  document.getElementById('adminPwd').focus();
+}
+function closeAdmin() {
+  document.getElementById('adminModal').classList.remove('visible');
+}
+function checkAdmin() {
+  const pwd = document.getElementById('adminPwd').value;
+  if (pwd === ADMIN_PASSWORD) {
+    document.getElementById('adminLogin').style.display = 'none';
+    document.getElementById('adminDash').style.display = 'block';
+    loadAdminDash();
+  } else {
+    document.getElementById('adminErr').style.display = 'block';
+    document.getElementById('adminPwd').value = '';
+  }
+}
+function loadAdminDash() {
+  const orders = JSON.parse(localStorage.getItem('canzonai_orders') || '[]');
+  const today = new Date().toLocaleDateString(lang==='it'?'it-IT':'en-US');
+  const newToday = orders.filter(o => o.date === today).length;
+
+  document.getElementById('statTotal').textContent = orders.length;
+  document.getElementById('statNew').textContent = newToday;
+  document.getElementById('statRevenue').textContent = '€' + (orders.length * 13.99).toFixed(2);
+
+  const tbody = document.getElementById('ordersBody');
+  if (!orders.length) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:40px;color:var(--text-dim);">${lang==='it'?'Nessun ordine ancora':'No orders yet'}</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = [...orders].reverse().map(o => `
+    <tr>
+      <td>${o.email}</td>
+      <td>${o.recipient || '—'}</td>
+      <td>${o.occasion || '—'}</td>
+      <td>${o.genres || '—'}</td>
+      <td>${o.date}</td>
+      <td><span class="status-badge ${o.status==='done'?'status-done':'status-new'}">${o.status==='done'?(lang==='it'?'Completato':'Done'):(lang==='it'?'Nuovo':'New')}</span></td>
+      <td><button class="btn btn-ghost" style="padding:6px 14px;font-size:0.78rem;" onclick="markDone(${o.id})">${lang==='it'?'Segna fatto':'Mark done'}</button></td>
+    </tr>
+  `).join('');
+}
+function markDone(id) {
+  const orders = JSON.parse(localStorage.getItem('canzonai_orders') || '[]');
+  const idx = orders.findIndex(o => o.id === id);
+  if (idx !== -1) { orders[idx].status = 'done'; localStorage.setItem('canzonai_orders', JSON.stringify(orders)); }
+  loadAdminDash();
+}
+function exportCSV() {
+  const orders = JSON.parse(localStorage.getItem('canzonai_orders') || '[]');
+  if (!orders.length) { showToast(lang==='it'?'Nessun ordine da esportare':'No orders to export', 'error'); return; }
+  const header = 'Email,Per,Occasione,Genere,Mood,Data,Stato,Storia';
+  const rows = orders.map(o => `"${o.email}","${o.recipient}","${o.occasion}","${o.genres}","${o.mood}","${o.date}","${o.status}","${o.story.replace(/"/g,"'")}"`);
+  const csv = [header, ...rows].join('\n');
+  const blob = new Blob([csv], {type:'text/csv'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'canzonai_ordini.csv'; a.click();
+}
+function clearOrders() {
+  if (confirm(lang==='it'?'Sei sicuro di voler eliminare tutti gli ordini?':'Are you sure you want to delete all orders?')) {
+    localStorage.removeItem('canzonai_orders'); loadAdminDash();
+    showToast(lang==='it'?'Ordini eliminati':'Orders deleted');
+  }
+}
+
+// ─── PRIVACY ───
+function openPrivacy() { document.getElementById('privacyModal').classList.add('visible'); }
+function closePrivacy() { document.getElementById('privacyModal').classList.remove('visible'); }
+
+// Close modals on backdrop click
+document.getElementById('adminModal').addEventListener('click', function(e) { if(e.target===this) closeAdmin(); });
+document.getElementById('privacyModal').addEventListener('click', function(e) { if(e.target===this) closePrivacy(); });
+
+// ─── FAQ ───
+function toggleFaq(el) {
+  const item = el.parentElement;
+  const isOpen = item.classList.contains('open');
+  document.querySelectorAll('.faq-item').forEach(i => i.classList.remove('open'));
+  if (!isOpen) item.classList.add('open');
+}
+
+// ─── TOAST ───
+function showToast(msg, type='success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'show' + (type==='error'?' error':'');
+  setTimeout(() => t.className = '', 3500);
+}
+
+// ─── SMOOTH ANCHOR ───
+document.querySelectorAll('a[href^="#"]').forEach(a => {
+  a.addEventListener('click', e => {
+    const href = a.getAttribute('href');
+    if (href === '#') return;
+    e.preventDefault();
+    const target = document.querySelector(href);
+    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+});
+
+// Init
+updateSummary();
+checkPaidStatus();
+</script>
+</body>
+</html>
